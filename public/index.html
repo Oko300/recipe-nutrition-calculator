@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Recipe Nutrition Calculator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+ 
+    :root {
+      --bg: #0e0f0c;
+      --surface: #161713;
+      --card: #1c1e19;
+      --border: #2a2d26;
+      --accent: #c8f060;
+      --accent-dim: #a8cc44;
+      --text: #f0f0ea;
+      --muted: #7a7d72;
+      --danger: #ff6b6b;
+    }
+ 
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 300;
+      min-height: 100vh;
+      padding: 2rem 1rem 4rem;
+    }
+ 
+    .grain {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      opacity: 0.4;
+    }
+ 
+    .container { max-width: 720px; margin: 0 auto; position: relative; z-index: 1; }
+ 
+    header { margin-bottom: 3rem; }
+    .tag {
+      display: inline-block;
+      font-size: 11px; letter-spacing: 0.15em; text-transform: uppercase;
+      color: var(--accent); border: 1px solid var(--accent);
+      padding: 4px 12px; border-radius: 20px; margin-bottom: 1rem;
+      font-weight: 500;
+    }
+    h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2.2rem, 6vw, 3.5rem);
+      font-weight: 900; line-height: 1.05;
+      color: var(--text);
+    }
+    h1 span { color: var(--accent); }
+    .subtitle { color: var(--muted); font-size: 0.95rem; margin-top: 0.75rem; line-height: 1.6; }
+ 
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.75rem;
+      margin-bottom: 1.25rem;
+    }
+ 
+    .card-title {
+      font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--muted); font-weight: 500; margin-bottom: 1.25rem;
+    }
+ 
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+ 
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; letter-spacing: 0.04em; }
+ 
+    input, select {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.95rem;
+      padding: 0.75rem 1rem;
+      outline: none;
+      transition: border-color 0.2s;
+      appearance: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    input::placeholder { color: var(--muted); }
+ 
+    .ingredients-list { display: flex; flex-direction: column; gap: 0.75rem; }
+ 
+    .ingredient-row {
+      display: grid;
+      grid-template-columns: 1fr 90px 100px 36px;
+      gap: 0.6rem;
+      align-items: center;
+      animation: slideIn 0.25s ease;
+    }
+ 
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+ 
+    .remove-btn {
+      background: none; border: 1px solid var(--border);
+      color: var(--muted); border-radius: 8px;
+      width: 36px; height: 42px; cursor: pointer;
+      font-size: 16px; display: flex; align-items: center; justify-content: center;
+      transition: all 0.15s;
+    }
+    .remove-btn:hover { border-color: var(--danger); color: var(--danger); }
+ 
+    .add-btn {
+      background: none; border: 1px dashed var(--border);
+      color: var(--muted); border-radius: 10px;
+      width: 100%; padding: 0.7rem; cursor: pointer;
+      font-family: 'DM Sans', sans-serif; font-size: 0.85rem;
+      margin-top: 0.75rem; transition: all 0.2s;
+    }
+    .add-btn:hover { border-color: var(--accent); color: var(--accent); }
+ 
+    .calculate-btn {
+      width: 100%;
+      background: var(--accent);
+      color: #0e0f0c;
+      border: none; border-radius: 12px;
+      padding: 1rem; font-size: 1rem; font-weight: 500;
+      font-family: 'DM Sans', sans-serif;
+      cursor: pointer; transition: all 0.2s;
+      letter-spacing: 0.02em;
+      margin-top: 0.5rem;
+    }
+    .calculate-btn:hover { background: var(--accent-dim); transform: translateY(-1px); }
+    .calculate-btn:active { transform: translateY(0); }
+    .calculate-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+ 
+    .results { display: none; }
+    .results.visible { display: block; animation: fadeUp 0.4s ease; }
+ 
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+ 
+    .results-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 1.25rem;
+    }
+    .results-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.4rem; font-weight: 700;
+    }
+    .serving-badge {
+      font-size: 12px; color: var(--accent);
+      background: rgba(200,240,96,0.1);
+      border: 1px solid rgba(200,240,96,0.3);
+      padding: 4px 12px; border-radius: 20px;
+    }
+ 
+    .macro-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; margin-bottom: 1.5rem; }
+ 
+    .macro-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px; padding: 1rem 0.75rem;
+      text-align: center;
+    }
+    .macro-value {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.6rem; font-weight: 700;
+      color: var(--accent); line-height: 1;
+    }
+    .macro-unit { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .macro-name { font-size: 11px; color: var(--muted); margin-top: 6px; letter-spacing: 0.06em; text-transform: uppercase; }
+ 
+    .divider { border: none; border-top: 1px solid var(--border); margin: 1.25rem 0; }
+ 
+    .section-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.75rem; }
+ 
+    .ingredient-result {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 0.75rem 0; border-bottom: 1px solid var(--border);
+    }
+    .ingredient-result:last-child { border-bottom: none; }
+    .ing-name { font-size: 0.9rem; font-weight: 500; }
+    .ing-macros { display: flex; gap: 1rem; }
+    .ing-macro { font-size: 12px; color: var(--muted); }
+    .ing-macro strong { color: var(--text); font-weight: 400; }
+ 
+    .total-row {
+      display: flex; justify-content: space-between;
+      padding: 0.6rem 0; font-size: 0.9rem;
+    }
+    .total-row .label-t { color: var(--muted); }
+    .total-row .value-t { font-weight: 500; }
+ 
+    .error-msg {
+      background: rgba(255,107,107,0.1);
+      border: 1px solid rgba(255,107,107,0.3);
+      color: var(--danger); border-radius: 10px;
+      padding: 0.75rem 1rem; font-size: 0.9rem;
+      margin-top: 1rem; display: none;
+    }
+    .error-msg.visible { display: block; }
+ 
+    @media (max-width: 520px) {
+      .macro-grid { grid-template-columns: repeat(2, 1fr); }
+      .ingredient-row { grid-template-columns: 1fr 70px 85px 32px; }
+      .ing-macros { gap: 0.5rem; flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+<div class="grain"></div>
+<div class="container">
+ 
+  <header>
+    <div class="tag">Nutrition Calculator</div>
+    <h1>Know what's in<br/>your <span>recipe.</span></h1>
+    <p class="subtitle">Enter your ingredients, quantities and units — get a full macro breakdown instantly.</p>
+  </header>
+ 
+  <!-- Form Card -->
+  <div class="card">
+    <div class="card-title">Recipe Details</div>
+    <div class="row-2" style="margin-bottom:1rem">
+      <div>
+        <label>Recipe Name</label>
+        <input type="text" id="recipeName" placeholder="e.g. Chicken Bowl" />
+      </div>
+      <div>
+        <label>Number of Servings</label>
+        <input type="number" id="servings" value="2" min="1" />
+      </div>
+    </div>
+  </div>
+ 
+  <div class="card">
+    <div class="card-title">Ingredients</div>
+    <div class="ingredients-list" id="ingredientsList"></div>
+    <button class="add-btn" onclick="addIngredient()">+ Add Ingredient</button>
+  </div>
+ 
+  <button class="calculate-btn" id="calcBtn" onclick="calculate()">Calculate Nutrition</button>
+  <div class="error-msg" id="errorMsg"></div>
+ 
+  <!-- Results -->
+  <div class="results" id="results">
+    <div class="card">
+      <div class="results-header">
+        <div class="results-title">Per Serving</div>
+        <div class="serving-badge" id="servingBadge">2 servings</div>
+      </div>
+      <div class="macro-grid" id="perServingGrid"></div>
+      <hr class="divider"/>
+      <div class="section-label">Total Recipe</div>
+      <div id="totalRows"></div>
+    </div>
+ 
+    <div class="card">
+      <div class="card-title">Ingredient Breakdown</div>
+      <div id="ingredientResults"></div>
+    </div>
+  </div>
+ 
+</div>
+ 
+<script>
+  const UNITS = ["g","kg","ml","l","cup","tbsp","tsp"];
+ 
+  function addIngredient(name="", quantity=100, unit="g") {
+    const list = document.getElementById("ingredientsList");
+    const row = document.createElement("div");
+    row.className = "ingredient-row";
+    row.innerHTML = `
+      <input type="text" placeholder="Ingredient name" value="${name}" class="ing-name-input"/>
+      <input type="number" placeholder="Amount" value="${quantity}" min="0.1" step="any" class="ing-qty-input"/>
+      <select class="ing-unit-input">
+        ${UNITS.map(u => `<option ${u===unit?'selected':''}>${u}</option>`).join('')}
+      </select>
+      <button class="remove-btn" onclick="this.closest('.ingredient-row').remove()">×</button>
+    `;
+    list.appendChild(row);
+  }
+ 
+  // Start with 3 default rows
+  addIngredient("chicken breast", 200, "g");
+  addIngredient("white rice", 150, "g");
+  addIngredient("broccoli", 100, "g");
+ 
+  async function calculate() {
+    const btn = document.getElementById("calcBtn");
+    const errorEl = document.getElementById("errorMsg");
+    const resultsEl = document.getElementById("results");
+ 
+    errorEl.classList.remove("visible");
+    resultsEl.classList.remove("visible");
+ 
+    const recipeName = document.getElementById("recipeName").value || "My Recipe";
+    const servings = parseInt(document.getElementById("servings").value) || 1;
+ 
+    const rows = document.querySelectorAll(".ingredient-row");
+    const ingredients = [];
+    for (const row of rows) {
+      const name = row.querySelector(".ing-name-input").value.trim();
+      const quantity = parseFloat(row.querySelector(".ing-qty-input").value);
+      const unit = row.querySelector(".ing-unit-input").value;
+      if (name && quantity > 0) ingredients.push({ name, quantity, unit });
+    }
+ 
+    if (ingredients.length === 0) {
+      showError("Please add at least one ingredient.");
+      return;
+    }
+ 
+    btn.disabled = true;
+    btn.textContent = "Calculating...";
+ 
+    try {
+      const res = await fetch("/api/recipe/calculate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ recipe_name: recipeName, servings, ingredients })
+      });
+ 
+      const json = await res.json();
+ 
+      if (!json.success) {
+        showError(json.message || "Something went wrong.");
+        return;
+      }
+ 
+      renderResults(json.data, servings);
+ 
+    } catch (err) {
+      showError("Could not connect to the server. Make sure it is running.");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Calculate Nutrition";
+    }
+  }
+ 
+  function renderResults(data, servings) {
+    document.getElementById("servingBadge").textContent = `${servings} serving${servings>1?'s':''}`;
+ 
+    const macros = [
+      { name: "Calories", value: data.perServing.calories, unit: "kcal" },
+      { name: "Protein",  value: data.perServing.protein,  unit: "g" },
+      { name: "Carbs",    value: data.perServing.carbs,    unit: "g" },
+      { name: "Fat",      value: data.perServing.fat,      unit: "g" },
+    ];
+ 
+    document.getElementById("perServingGrid").innerHTML = macros.map(m => `
+      <div class="macro-card">
+        <div class="macro-value">${m.value}</div>
+        <div class="macro-unit">${m.unit}</div>
+        <div class="macro-name">${m.name}</div>
+      </div>
+    `).join("");
+ 
+    document.getElementById("totalRows").innerHTML = macros.map(m => {
+      const totalKey = m.name.toLowerCase() === "calories" ? "calories" : m.name.toLowerCase();
+      const totalVal = data.total[totalKey === "calories" ? "calories" : totalKey] ?? data.total[m.name.toLowerCase()];
+      return `
+        <div class="total-row">
+          <span class="label-t">${m.name}</span>
+          <span class="value-t">${totalVal} ${m.unit}</span>
+        </div>`;
+    }).join("");
+ 
+    document.getElementById("ingredientResults").innerHTML = data.ingredients.map(ing => `
+      <div class="ingredient-result">
+        <div class="ing-name">${ing.name}</div>
+        <div class="ing-macros">
+          <span class="ing-macro"><strong>${ing.calories}</strong> kcal</span>
+          <span class="ing-macro"><strong>${ing.protein}g</strong> protein</span>
+          <span class="ing-macro"><strong>${ing.carbs}g</strong> carbs</span>
+          <span class="ing-macro"><strong>${ing.fat}g</strong> fat</span>
+        </div>
+      </div>
+    `).join("");
+ 
+    document.getElementById("results").classList.add("visible");
+    document.getElementById("results").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+ 
+  function showError(msg) {
+    const el = document.getElementById("errorMsg");
+    el.textContent = msg;
+    el.classList.add("visible");
+  }
+</script>
+</body>
+</html>
